@@ -2,6 +2,8 @@
 
 A clean, responsive **Loan EMI Calculator** built with React, Vite, and Tailwind CSS. It calculates monthly loan installments (EMI), total interest payable, and total repayment amount in real time with accessible inputs and thorough validation.
 
+**Live Demo:** https://credit-samadhan-alpha.vercel.app/
+
 ## Features
 
 - **Real-time EMI calculation** for Loan Amount, Annual Interest Rate, and Loan Tenure
