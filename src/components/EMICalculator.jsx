@@ -108,10 +108,16 @@ export default function EMICalculator({
   const [tenureInput, setTenureInput] = useState(() =>
     formatTenureDisplay(defaultTenureMonths, defaultUnit)
   );
+  // Canonical tenure in whole months preserved across unit switches (e.g. 1 mo -> 0.0833 yrs -> 1 mo)
+  const [canonicalMonths, setCanonicalMonths] = useState(defaultTenureMonths);
 
   const amountCheck = validateAmount(amountInput);
   const rateCheck = validateRate(rateInput);
-  const tenureCheck = validateTenure(tenureInput, tenureUnit);
+
+  const tenureCheck =
+    canonicalMonths !== null
+      ? { valid: true, months: canonicalMonths, error: '' }
+      : validateTenure(tenureInput, tenureUnit);
 
   const isAllValid = amountCheck.valid && rateCheck.valid && tenureCheck.valid;
 
@@ -119,11 +125,23 @@ export default function EMICalculator({
     ? calculateEMI(amountCheck.value, rateCheck.value, tenureCheck.months)
     : null;
 
+  const handleTenureInputChange = (raw) => {
+    setTenureInput(raw);
+    const check = validateTenure(raw, tenureUnit);
+    setCanonicalMonths(check.valid ? check.months : null);
+  };
+
+  const handleTenureSliderChange = (rawMonths) => {
+    const months = Math.round(Number(rawMonths));
+    setCanonicalMonths(months);
+    setTenureInput(formatTenureDisplay(months, tenureUnit));
+  };
+
   const handleUnitChange = (nextUnit) => {
     if (nextUnit === tenureUnit) return;
 
-    if (tenureCheck.valid) {
-      setTenureInput(formatTenureDisplay(tenureCheck.months, nextUnit));
+    if (canonicalMonths !== null) {
+      setTenureInput(formatTenureDisplay(canonicalMonths, nextUnit));
     }
     setTenureUnit(nextUnit);
   };
@@ -132,13 +150,12 @@ export default function EMICalculator({
     setAmountInput(String(defaultAmount));
     setRateInput(String(defaultRate));
     setTenureUnit(defaultUnit);
+    setCanonicalMonths(defaultTenureMonths);
     setTenureInput(formatTenureDisplay(defaultTenureMonths, defaultUnit));
   };
 
-  const tenureBounds =
-    tenureUnit === 'years'
-      ? { min: 1, max: 30, step: 0.5, minLabel: '1 yr', maxLabel: '30 yrs' }
-      : { min: 1, max: 360, step: 1, minLabel: '1 mo', maxLabel: '360 mos' };
+  const tenureSliderValue =
+    canonicalMonths ?? LOAN_LIMITS.tenureMonths.min;
 
   return (
     <section
@@ -150,7 +167,7 @@ export default function EMICalculator({
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Loan EMI Calculator
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             Calculate your monthly loan repayment and total interest payable
           </p>
         </div>
@@ -194,13 +211,17 @@ export default function EMICalculator({
           <LoanInput
             label="Loan Tenure"
             value={tenureInput}
-            onChange={setTenureInput}
-            min={tenureBounds.min}
-            max={tenureBounds.max}
-            step={tenureBounds.step}
+            onChange={handleTenureInputChange}
+            min={tenureUnit === 'years' ? 1 / 12 : 1}
+            max={tenureUnit === 'years' ? 30 : 360}
+            sliderMin={LOAN_LIMITS.tenureMonths.min}
+            sliderMax={LOAN_LIMITS.tenureMonths.max}
+            sliderStep={1}
+            sliderValue={tenureSliderValue}
+            onSliderChange={handleTenureSliderChange}
             suffix={tenureUnit === 'years' ? 'yrs' : 'mos'}
-            minLabel={tenureBounds.minLabel}
-            maxLabel={tenureBounds.maxLabel}
+            minLabel={tenureUnit === 'years' ? '1 mo (0.08 yrs)' : '1 mo'}
+            maxLabel={tenureUnit === 'years' ? '30 yrs' : '360 mos'}
             error={tenureCheck.error}
             headerAction={
               <div
@@ -246,7 +267,7 @@ export default function EMICalculator({
         </div>
       </div>
 
-      <p className="mt-8 border-t border-slate-100 pt-4 text-xs text-slate-400">
+      <p className="mt-8 border-t border-slate-100 pt-4 text-xs text-slate-600">
         This calculator provides estimated EMI values. Actual loan repayments may
         vary depending on lender terms, fees, and charges.
       </p>

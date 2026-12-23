@@ -7,6 +7,11 @@ export default function LoanInput({
   min,
   max,
   step = 1,
+  sliderMin,
+  sliderMax,
+  sliderStep,
+  sliderValue: externalSliderValue,
+  onSliderChange,
   prefix,
   suffix,
   minLabel,
@@ -18,11 +23,18 @@ export default function LoanInput({
   const sliderId = useId();
   const errorId = useId();
 
+  const resolvedSliderMin = sliderMin ?? min;
+  const resolvedSliderMax = sliderMax ?? max;
+  const resolvedSliderStep = sliderStep ?? step;
+
   const numericValue = Number(value);
   const isValidNumber = value.trim() !== '' && Number.isFinite(numericValue);
-  const sliderValue = isValidNumber
-    ? Math.min(Math.max(numericValue, min), max)
-    : min;
+  const computedSliderValue =
+    externalSliderValue !== undefined
+      ? externalSliderValue
+      : isValidNumber
+        ? Math.min(Math.max(numericValue, resolvedSliderMin), resolvedSliderMax)
+        : resolvedSliderMin;
 
   return (
     <div className="space-y-2">
@@ -56,7 +68,7 @@ export default function LoanInput({
           onChange={(e) => onChange(e.target.value)}
           min={min}
           max={max}
-          step={step}
+          step="any"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           className="w-full bg-transparent text-base font-semibold text-slate-900 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -72,17 +84,19 @@ export default function LoanInput({
         <input
           id={sliderId}
           type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={sliderValue}
-          onChange={(e) => onChange(e.target.value)}
+          min={resolvedSliderMin}
+          max={resolvedSliderMax}
+          step={resolvedSliderStep}
+          value={computedSliderValue}
+          onChange={(e) =>
+            onSliderChange ? onSliderChange(e.target.value) : onChange(e.target.value)
+          }
           aria-label={`${label} slider`}
           className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2"
         />
-        <div className="flex justify-between text-xs text-slate-400">
-          <span>{minLabel ?? min}</span>
-          <span>{maxLabel ?? max}</span>
+        <div className="flex justify-between text-xs font-medium text-slate-600">
+          <span>{minLabel ?? resolvedSliderMin}</span>
+          <span>{maxLabel ?? resolvedSliderMax}</span>
         </div>
       </div>
 

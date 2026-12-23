@@ -21,8 +21,8 @@ A clean, responsive **Loan EMI Calculator** built with React, Vite, and Tailwind
 ## Installation & Running Locally
 
 ```bash
-git clone <your-repo-url>
-cd loan-emi-calculator
+git clone https://github.com/shweta155/Credit-Samadhan.git
+cd Credit-Samadhan
 npm install
 npm run dev
 ```
